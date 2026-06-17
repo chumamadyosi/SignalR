@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Order SignalR Test</title>
+</head>
+<body>
+    <h2>Order Status Test</h2>
+
+    <input id="orderId" type="number" value="10" />
+
+    <select id="status">
+        <option value="0">Inprogress</option>
+        <option value="1">Completed</option>
+        <option value="2">Cancelled</option>
+    </select>
+
+    <button onclick="connect()">Connect</button>
+    <button onclick="updateStatus()">Update Status</button>
+
+    <h3>Messages</h3>
+    <ul id="messages"></ul>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+
+    <script>
+        let connection;
+
+        function log(message) {
+            const li = document.createElement("li");
+            li.textContent = message;
+            document.getElementById("messages").appendChild(li);
+        }
+
+        async function connect() {
+            connection = new signalR.HubConnectionBuilder()
+                .withUrl("https://localhost:7018/orderHub")
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on("OrderStatusUpdated", function (order) {
+                log(`SignalR received: Order ${order.orderId} is now ${order.status}`);
+            });
+
+            await connection.start();
+
+            log("Connected to SignalR");
+        }
+
+        async function updateStatus() {
+            const orderId = Number(document.getElementById("orderId").value);
+            const status = Number(document.getElementById("status").value);
+
+            const response = await fetch(`https://localhost:7018/api/orders/${orderId}/status`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ status: Number(status) })
+            });
+
+            const result = await response.json();
+
+            log(`API response: Order ${result.orderId} updated to ${result.status}`);
+        }
+    </script>
+</body>
+</html>
